@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OWL CODEX — Character Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Inconsolata:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:       #1a1208;
+    --parchment: #f0e6c8;
+    --vellum:    #e8d9ae;
+    --aged:      #c9b87a;
+    --rust:      #8b3a2a;
+    --gold:      #c8973a;
+    --gold-lt:   #e8bb5a;
+    --forest:    #2d4a2d;
+    --blood:     #6b1a1a;
+    --ash:       #3a3228;
+    --smoke:     #5a4e3a;
+    --accent:    var(--gold);
+    --panel-bg:  #221a0f;
+    --sidebar-w: 260px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: 'IM Fell English', Georgia, serif;
+    background: var(--ink);
+    color: var(--parchment);
+    overflow: hidden;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--smoke); border-radius: 3px; }
+
+  /* ══════════════════════════════════════
+     LAYOUT
+  ══════════════════════════════════════ */
+  #app {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+  }
+
+  /* ── Top Bar ── */
+  #topbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+    background: #120e07;
+    border-bottom: 1px solid var(--aged);
+    position: relative;
+    z-index: 10;
+  }
+  #topbar .logo {
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  #topbar .logo span { color: var(--parchment); opacity: .5; font-size: 11px; margin-left: 6px; }
+  #topbar .spacer { flex: 1; }
+  .tb-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--parchment);
+    background: transparent;
+    border: 1px solid var(--smoke);
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all .15s;
+    text-transform: uppercase;
+  }
+  .tb-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .tb-btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 700; }
+  .tb-btn.primary:hover { background: var(--gold-lt); }
+  .tb-btn.danger:hover { border-color: var(--rust); color: var(--rust); }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    background: var(--panel-bg);
+    border-right: 1px solid #3a2e1a;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #sidebar-header {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid #3a2e1a;
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    color: var(--aged);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #sidebar-header button {
+    background: var(--gold);
+    color: var(--ink);
+    border: none;
+    width: 20px; height: 20px;
+    font-size: 16px;
+    line-height: 20px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background .15s;
+  }
+  #sidebar-header button:hover { background: var(--gold-lt); }
+
+  #char-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .char-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background .12s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+  .char-item:hover { background: rgba(200,151,58,.07); }
+  .char-item.active {
+    background: rgba(200,151,58,.13);
+    border-left-color: var(--gold);
+  }
+  .char-item .char-name {
+    flex: 1;
+    font-size: 13px;
+    color: var(--parchment);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .char-item .char-class {
+    font-size: 10px;
+    color: var(--aged);
+    font-style: italic;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 80px;
+  }
+  .char-del {
+    opacity: 0;
+    background: none;
+    border: none;
+    color: var(--rust);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 2px;
+    transition: opacity .15s;
+    flex-shrink: 0;
+  }
+  .char-item:hover .char-del { opacity: .7; }
+  .char-del:hover { opacity: 1 !important; }
+
+  #sidebar-footer {
+    padding: 10px 12px;
+    border-top: 1px solid #3a2e1a;
+    display: flex;
+    gap: 6px;
+  }
+  #sidebar-footer button {
+    flex: 1;
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--aged);
+    background: transparent;
+    border: 1px solid #3a2e1a;
+    padding: 6px 4px;
+    cursor: pointer;
+    transition: all .15s;
+    text-transform: uppercase;
+  }
+  #sidebar-footer button:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* ── Main Panel ── */
+  #main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #1a1208;
+  }
+
+  /* Empty state */
+  #empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--smoke);
+  }
+  #empty-state .owl-glyph {
+    font-size: 52px;
+    opacity: .25;
+    line-height: 1;
+  }
+  #empty-state p {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: .4;
+  }
+
+  /* ── Sheet Editor ── */
+  #sheet-editor {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+  }
+  #sheet-editor.visible { display: flex; }
+
+  /* Sheet top bar */
+  #sheet-topbar {
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #3a2e1a;
+    background: #120e07;
+    flex-shrink: 0;
+  }
+  #char-name-input {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gold);
+    background: transparent;
+    border: none;
+    outline: none;
+    flex: 1;
+    min-width: 0;
+  }
+  #char-name-input::placeholder { color: var(--smoke); }
+  #char-name-input:focus { border-bottom: 1px solid var(--gold); }
+
+  /* Theme color dot */
+  .theme-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color .15s;
+    flex-shrink: 0;
+  }
+  .theme-dot:hover { border-color: white; }
+
+  /* Sheet body */
+  #sheet-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 40px;
+  }
+
+  /* Notes area */
+  #notes-area {
+    margin-bottom: 20px;
+  }
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 8px;
+    letter-spacing: 2.5px;
+    color: var(--aged);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: .7;
+  }
+  #notes-input {
+    width: 100%;
+    background: rgba(255,255,255,.03);
+    border: 1px solid #3a2e1a;
+    color: var(--parchment);
+    font-family: 'IM Fell English', serif;
+    font-size: 13px;
+    padding: 10px 12px;
+    resize: vertical;
+    min-height: 60px;
+    outline: none;
+    transition: border-color .15s;
+    line-height: 1.5;
+  }
+  #notes-input:focus { border-color: var(--gold); }
+
+  /* Sections */
+  .sections-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  .section-card {
+    background: rgba(255,255,255,.025);
+    border: 1px solid #3a2e1a;
+    position: relative;
+  }
+  .section-card-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #3a2e1a;
+    background: rgba(200,151,58,.06);
+  }
+  .section-title-input {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+    color: var(--gold);
+    text-transform: uppercase;
+    background: transparent;
+    border: none;
+    outline: none;
+    flex: 1;
+    min-width: 0;
+  }
+  .section-title-input:focus { border-bottom: 1px solid var(--gold); }
+  .section-del-btn {
+    background: none;
+    border: none;
+    color: var(--smoke);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0 2px;
+    transition: color .15s;
+    flex-shrink: 0;
+  }
+  .section-del-btn:hover { color: var(--rust); }
+
+  /* Stats table */
+  .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .stat-row { display: flex; }
+  .stat-row + .stat-row { border-top: 1px solid rgba(58,46,26,.5); }
+  .stat-name-cell, .stat-value-cell {
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+  }
+  .stat-name-cell { flex: 1.2; border-right: 1px solid rgba(58,46,26,.5); }
+  .stat-value-cell { flex: 1; }
+  .stat-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--parchment);
+    font-family: 'IM Fell English', serif;
+    font-size: 13px;
+    width: 100%;
+    transition: background .12s;
+    padding: 1px 3px;
+  }
+  .stat-name-input { color: var(--aged); font-style: italic; }
+  .stat-input:focus { background: rgba(200,151,58,.06); }
+  .stat-del-btn {
+    background: none;
+    border: none;
+    color: transparent;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0 2px;
+    transition: color .15s;
+    flex-shrink: 0;
+  }
+  .stat-row:hover .stat-del-btn { color: var(--smoke); }
+  .stat-del-btn:hover { color: var(--rust) !important; }
+
+  .add-stat-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: none;
+    border: none;
+    border-top: 1px solid rgba(58,46,26,.4);
+    color: var(--smoke);
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    width: 100%;
+    text-align: left;
+    transition: color .15s;
+  }
+  .add-stat-btn:hover { color: var(--gold); }
+
+  /* Add section button */
+  #add-section-btn {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    background: none;
+    border: 1px dashed #3a2e1a;
+    color: var(--smoke);
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    width: 100%;
+    transition: all .15s;
+  }
+  #add-section-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(200,151,58,.04); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--gold);
+    color: var(--ink);
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 10px 18px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all .25s;
+    pointer-events: none;
+    z-index: 100;
+    text-transform: uppercase;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.error { background: var(--rust); color: var(--parchment); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,7,2,.85);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.visible { display: flex; }
+  .modal {
+    background: #1e1608;
+    border: 1px solid var(--aged);
+    padding: 28px 32px;
+    min-width: 340px;
+    max-width: 90vw;
+    position: relative;
+  }
+  .modal h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .modal p {
+    font-size: 13px;
+    color: var(--parchment);
+    opacity: .8;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ── Decorative border lines ── */
+  #topbar::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold) 30%, var(--gold) 70%, transparent);
+    opacity: .3;
+  }
+
+  /* Unsaved indicator */
+  .unsaved-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex-shrink: 0;
+    display: none;
+  }
+  .unsaved-dot.visible { display: block; }
+
+  /* Ornamental divider */
+  .ornament {
+    text-align: center;
+    color: var(--aged);
+    opacity: .3;
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin: 4px 0 12px;
+    user-select: none;
+  }
+
+  /* Import file input */
+  #file-import { display: none; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 48px auto 1fr; }
+    #sidebar { grid-row: 2; max-height: 180px; border-right: none; border-bottom: 1px solid #3a2e1a; }
+    #main { grid-row: 3; }
+    :root { --sidebar-w: 100%; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <header id="topbar">
+    <div class="logo">Owl Codex <span>for Owlbear Rodeo</span></div>
+    <div class="spacer"></div>
+    <button class="tb-btn" id="btn-import-topbar" title="Import JSON">⬆ Import</button>
+    <button class="tb-btn" id="btn-export-topbar" title="Export JSON">⬇ Export</button>
+    <button class="tb-btn primary" id="btn-save-topbar">✦ Save</button>
+    <input type="file" id="file-import" accept=".json">
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div id="sidebar-header">
+      <span>Characters</span>
+      <button id="btn-new-char" title="New Character">+</button>
+    </div>
+    <div id="char-list"></div>
+    <div id="sidebar-footer">
+      <button id="btn-import-sidebar">⬆ Import</button>
+      <button id="btn-export-sidebar">⬇ Export</button>
+    </div>
+  </aside>
+
+  <!-- MAIN PANEL -->
+  <main id="main">
+    <!-- Empty state -->
+    <div id="empty-state">
+      <div class="owl-glyph">🦉</div>
+      <p>No character selected</p>
+      <p style="font-size:10px;margin-top:-6px;">Create one or import a JSON file</p>
+    </div>
+
+    <!-- Sheet Editor -->
+    <div id="sheet-editor">
+      <div id="sheet-topbar">
+        <div class="unsaved-dot" id="unsaved-dot"></div>
+        <input type="text" id="char-name-input" placeholder="Character name…" autocomplete="off">
+        <div id="theme-dots"></div>
+      </div>
+      <div id="sheet-body">
+        <div id="notes-area">
+          <div class="section-label">Notes & Description</div>
+          <textarea id="notes-input" placeholder="Character background, notes, lore…" rows="3"></textarea>
+        </div>
+        <div class="ornament">— ✦ —</div>
+        <div class="sections-grid" id="sections-container"></div>
+        <button id="add-section-btn">+ Add Section</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Delete confirm modal -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal">
+    <h2>Delete Character</h2>
+    <p>Are you sure you want to permanently delete <strong id="modal-delete-name"></strong>? This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="tb-btn" id="modal-delete-cancel">Cancel</button>
+      <button class="tb-btn danger" id="modal-delete-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  IndexedDB Setup
+// ══════════════════════════════════════════════
+const DB_NAME = 'OwlCodex';
+const DB_VERSION = 1;
+const STORE = 'characters';
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbPut(char) {
+  return new Promise((resolve, reject) => {
+    // IDB autoIncrement only kicks in when the key property is ABSENT,
+    // not when it's explicitly set to undefined — so we strip it.
+    const record = Object.assign({}, char);
+    if (record.id === undefined || record.id === null) delete record.id;
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).put(record);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const req = tx.objectStore(STORE).delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  State
+// ══════════════════════════════════════════════
+let characters = [];
+let currentChar = null; // the loaded character object (clone)
+let isDirty = false;
+
+// Theme palette (matches DummySheet approach)
+const THEMES = [
+  { label: 'Ember',   accent: '#c8973a', bg: '#1a1208' },
+  { label: 'Blood',   accent: '#8b3a2a', bg: '#130d0d' },
+  { label: 'Forest',  accent: '#4a7a4a', bg: '#0d130d' },
+  { label: 'Ocean',   accent: '#3a6a8b', bg: '#0d1013' },
+  { label: 'Arcane',  accent: '#7a3a8b', bg: '#100d13' },
+  { label: 'Bone',    accent: '#b8a878', bg: '#181510' },
+];
+
+// ══════════════════════════════════════════════
+//  Helpers
+// ══════════════════════════════════════════════
+let _nextId = Date.now();
+function nextId() { return ++_nextId; }
+
+function newCharacter(name = 'New Character') {
+  return {
+    // id is intentionally omitted — IDB assigns it on first put
+    name,
+    notes: '',
+    theme: 0,
+    sections: [
+      { id: nextId(), name: 'Character', stats: [
+        { id: nextId(), name: 'Class', value: '' },
+        { id: nextId(), name: 'Level', value: '1' },
+        { id: nextId(), name: 'Hit Points', value: '' },
+        { id: nextId(), name: 'Armour Class', value: '' },
+      ]},
+      { id: nextId(), name: 'Attributes', stats: [
+        { id: nextId(), name: 'Strength', value: '' },
+        { id: nextId(), name: 'Intelligence', value: '' },
+        { id: nextId(), name: 'Wisdom', value: '' },
+        { id: nextId(), name: 'Dexterity', value: '' },
+        { id: nextId(), name: 'Constitution', value: '' },
+        { id: nextId(), name: 'Charisma', value: '' },
+      ]},
+    ]
+  };
+}
+
+function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function markDirty() {
+  isDirty = true;
+  document.getElementById('unsaved-dot').classList.add('visible');
+}
+
+function markClean() {
+  isDirty = false;
+  document.getElementById('unsaved-dot').classList.remove('visible');
+}
+
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.className = '', 2500);
+}
+
+// ══════════════════════════════════════════════
+//  Sidebar rendering
+// ══════════════════════════════════════════════
+function renderSidebar() {
+  const list = document.getElementById('char-list');
+  list.innerHTML = '';
+  characters.sort((a, b) => a.name.localeCompare(b.name));
+  characters.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'char-item' + (currentChar && currentChar.id === c.id ? ' active' : '');
+    item.dataset.id = c.id;
+
+    // Find class value if present
+    let classVal = '';
+    for (const sec of c.sections || []) {
+      for (const st of sec.stats || []) {
+        if (st.name.toLowerCase().includes('class')) { classVal = st.value; break; }
+      }
+      if (classVal) break;
+    }
+
+    item.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <div class="char-name">${escHtml(c.name)}</div>
+        ${classVal ? `<div class="char-class">${escHtml(classVal)}</div>` : ''}
+      </div>
+      <button class="char-del" data-id="${c.id}" title="Delete">✕</button>`;
+    item.addEventListener('click', e => {
+      if (e.target.classList.contains('char-del')) return;
+      selectCharacter(c.id);
+    });
+    item.querySelector('.char-del').addEventListener('click', e => {
+      e.stopPropagation();
+      confirmDelete(c.id);
+    });
+    list.appendChild(item);
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════
+//  Sheet Editor rendering
+// ══════════════════════════════════════════════
+function applyTheme(t) {
+  const theme = THEMES[t] || THEMES[0];
+  document.documentElement.style.setProperty('--gold', theme.accent);
+  document.documentElement.style.setProperty('--gold-lt', theme.accent + 'cc');
+  // Only update bg subtly
+  document.getElementById('main').style.background = theme.bg;
+}
+
+function renderThemeDots() {
+  const container = document.getElementById('theme-dots');
+  container.innerHTML = '';
+  THEMES.forEach((t, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'theme-dot';
+    dot.style.background = t.accent;
+    dot.title = t.label;
+    dot.style.borderColor = currentChar && currentChar.theme === i ? 'white' : 'transparent';
+    dot.addEventListener('click', () => {
+      if (!currentChar) return;
+      currentChar.theme = i;
+      applyTheme(i);
+      renderThemeDots();
+      markDirty();
+    });
+    container.appendChild(dot);
+  });
+}
+
+function renderSectionsContainer() {
+  const container = document.getElementById('sections-container');
+  container.innerHTML = '';
+  (currentChar.sections || []).forEach(sec => {
+    container.appendChild(buildSectionCard(sec));
+  });
+}
+
+function buildSectionCard(sec) {
+  const card = document.createElement('div');
+  card.className = 'section-card';
+  card.dataset.secId = sec.id;
+
+  card.innerHTML = `
+    <div class="section-card-header">
+      <input class="section-title-input" type="text" value="${escHtml(sec.name)}" placeholder="Section name" autocomplete="off">
+      <button class="section-del-btn" title="Delete section">✕</button>
+    </div>
+    <div class="stats-body"></div>
+    <button class="add-stat-btn">+ Add stat</button>`;
+
+  const titleInput = card.querySelector('.section-title-input');
+  titleInput.addEventListener('input', () => {
+    sec.name = titleInput.value;
+    markDirty();
+    updateSidebarItem(); // update class display
+  });
+
+  card.querySelector('.section-del-btn').addEventListener('click', () => {
+    const idx = currentChar.sections.findIndex(s => s.id === sec.id);
+    if (idx > -1) { currentChar.sections.splice(idx, 1); markDirty(); renderSectionsContainer(); }
+  });
+
+  card.querySelector('.add-stat-btn').addEventListener('click', () => {
+    sec.stats.push({ id: nextId(), name: '', value: '' });
+    markDirty();
+    renderStatsBody(card.querySelector('.stats-body'), sec);
+  });
+
+  renderStatsBody(card.querySelector('.stats-body'), sec);
+  return card;
+}
+
+function renderStatsBody(container, sec) {
+  container.innerHTML = '';
+  sec.stats.forEach(stat => {
+    const row = document.createElement('div');
+    row.className = 'stat-row';
+    row.innerHTML = `
+      <div class="stat-name-cell">
+        <input class="stat-input stat-name-input" type="text" value="${escHtml(stat.name)}" placeholder="Stat name" autocomplete="off">
+      </div>
+      <div class="stat-value-cell">
+        <input class="stat-input stat-value-input" type="text" value="${escHtml(stat.value)}" placeholder="—" autocomplete="off">
+        <button class="stat-del-btn" title="Remove stat">✕</button>
+      </div>`;
+
+    row.querySelector('.stat-name-input').addEventListener('input', e => {
+      stat.name = e.target.value; markDirty(); updateSidebarItem();
+    });
+    row.querySelector('.stat-value-input').addEventListener('input', e => {
+      stat.value = e.target.value; markDirty(); updateSidebarItem();
+    });
+    row.querySelector('.stat-del-btn').addEventListener('click', () => {
+      const idx = sec.stats.findIndex(s => s.id === stat.id);
+      if (idx > -1) { sec.stats.splice(idx, 1); markDirty(); renderStatsBody(container, sec); }
+    });
+    container.appendChild(row);
+  });
+}
+
+function updateSidebarItem() {
+  // Live update the sidebar name/class without full re-render
+  if (!currentChar) return;
+  const item = document.querySelector(`.char-item[data-id="${currentChar.id}"]`);
+  if (!item) return;
+  let classVal = '';
+  for (const sec of currentChar.sections || []) {
+    for (const st of sec.stats || []) {
+      if (st.name.toLowerCase().includes('class')) { classVal = st.value; break; }
+    }
+    if (classVal) break;
+  }
+  item.querySelector('.char-name').textContent = currentChar.name || 'Unnamed';
+  const cc = item.querySelector('.char-class');
+  if (classVal) {
+    if (cc) cc.textContent = classVal;
+    else {
+      const d = document.createElement('div');
+      d.className = 'char-class'; d.textContent = classVal;
+      item.querySelector('div').appendChild(d);
+    }
+  } else if (cc) cc.remove();
+}
+
+function showEditor(char) {
+  document.getElementById('empty-state').style.display = 'none';
+  const editor = document.getElementById('sheet-editor');
+  editor.classList.add('visible');
+
+  const nameInput = document.getElementById('char-name-input');
+  nameInput.value = char.name;
+  nameInput.oninput = () => { char.name = nameInput.value; markDirty(); updateSidebarItem(); };
+
+  document.getElementById('notes-input').value = char.notes || '';
+  document.getElementById('notes-input').oninput = e => { char.notes = e.target.value; markDirty(); };
+
+  applyTheme(char.theme || 0);
+  renderThemeDots();
+  renderSectionsContainer();
+  markClean();
+}
+
+function hideEditor() {
+  document.getElementById('empty-state').style.display = '';
+  document.getElementById('sheet-editor').classList.remove('visible');
+  applyTheme(0);
+  markClean();
+}
+
+// ══════════════════════════════════════════════
+//  Actions
+// ══════════════════════════════════════════════
+async function selectCharacter(id) {
+  if (isDirty && currentChar) {
+    // Auto-save before switching
+    await saveCurrentChar();
+  }
+  currentChar = deepClone(characters.find(c => c.id === id));
+  if (!currentChar) return;
+  renderSidebar();
+  showEditor(currentChar);
+}
+
+async function createCharacter() {
+  if (isDirty && currentChar) await saveCurrentChar();
+  const c = newCharacter('New Character');
+  const newId = await dbPut(c);
+  c.id = newId;
+  characters.push(c);
+  currentChar = deepClone(c);
+  renderSidebar();
+  showEditor(currentChar);
+  document.getElementById('char-name-input').focus();
+  document.getElementById('char-name-input').select();
+}
+
+async function saveCurrentChar() {
+  if (!currentChar) return;
+  await dbPut(currentChar);
+  const idx = characters.findIndex(c => c.id === currentChar.id);
+  if (idx > -1) characters[idx] = deepClone(currentChar);
+  else characters.push(deepClone(currentChar));
+  renderSidebar();
+  markClean();
+  toast('Character saved ✦');
+}
+
+function confirmDelete(id) {
+  const c = characters.find(c => c.id === id);
+  if (!c) return;
+  document.getElementById('modal-delete-name').textContent = c.name;
+  document.getElementById('modal-delete').classList.add('visible');
+  document.getElementById('modal-delete-confirm').onclick = async () => {
+    await dbDelete(id);
+    characters = characters.filter(c => c.id !== id);
+    document.getElementById('modal-delete').classList.remove('visible');
+    if (currentChar && currentChar.id === id) { currentChar = null; hideEditor(); }
+    renderSidebar();
+    toast('Character deleted');
+  };
+}
+
+// ══════════════════════════════════════════════
+//  Export / Import
+// ══════════════════════════════════════════════
+function exportCurrentChar() {
+  if (!currentChar) { toast('No character selected', true); return; }
+  // DummySheet-compatible format
+  const exportData = {
+    id: currentChar.id,
+    name: currentChar.name,
+    notes: currentChar.notes || '',
+    sections: currentChar.sections.map(sec => ({
+      id: sec.id,
+      name: sec.name,
+      stats: sec.stats.map(st => ({ id: st.id, name: st.name, value: st.value }))
+    }))
+  };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${(currentChar.name || 'character').replace(/[^a-z0-9_\-]/gi, '_')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Exported ✦');
+}
+
+function importCharacter() {
+  document.getElementById('file-import').click();
+}
+
+document.getElementById('file-import').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    // Validate basic structure
+    if (!data.name || !Array.isArray(data.sections)) throw new Error('Invalid format');
+
+    // Re-assign IDs to avoid conflicts
+    const imported = {
+      name: data.name,
+      notes: data.notes || '',
+      theme: data.theme || 0,
+      sections: (data.sections || []).map(sec => ({
+        id: nextId(),
+        name: sec.name || '',
+        stats: (sec.stats || []).map(st => ({
+          id: nextId(),
+          name: st.name || '',
+          value: st.value || ''
+        }))
+      }))
+    };
+
+    if (isDirty && currentChar) await saveCurrentChar();
+    const newId = await dbPut(imported);
+    imported.id = newId;
+    characters.push(imported);
+    currentChar = deepClone(imported);
+    renderSidebar();
+    showEditor(currentChar);
+    toast(`Imported: ${imported.name} ✦`);
+  } catch (err) {
+    toast('Import failed — invalid JSON', true);
+  }
+});
+
+// ══════════════════════════════════════════════
+//  Add section
+// ══════════════════════════════════════════════
+document.getElementById('add-section-btn').addEventListener('click', () => {
+  if (!currentChar) return;
+  const sec = { id: nextId(), name: 'New Section', stats: [{ id: nextId(), name: '', value: '' }] };
+  currentChar.sections.push(sec);
+  markDirty();
+  const container = document.getElementById('sections-container');
+  container.appendChild(buildSectionCard(sec));
+  // Scroll to new section
+  sec._card = container.lastChild;
+  container.lastChild.querySelector('.section-title-input').focus();
+});
+
+// ══════════════════════════════════════════════
+//  Button wiring
+// ══════════════════════════════════════════════
+document.getElementById('btn-new-char').addEventListener('click', createCharacter);
+document.getElementById('btn-save-topbar').addEventListener('click', saveCurrentChar);
+document.getElementById('btn-export-topbar').addEventListener('click', exportCurrentChar);
+document.getElementById('btn-import-topbar').addEventListener('click', importCharacter);
+document.getElementById('btn-export-sidebar').addEventListener('click', exportCurrentChar);
+document.getElementById('btn-import-sidebar').addEventListener('click', importCharacter);
+
+document.getElementById('modal-delete-cancel').addEventListener('click', () => {
+  document.getElementById('modal-delete').classList.remove('visible');
+});
+document.getElementById('modal-delete').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-delete'))
+    document.getElementById('modal-delete').classList.remove('visible');
+});
+
+// Keyboard shortcut: Ctrl+S / Cmd+S
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveCurrentChar();
+  }
+});
+
+// ══════════════════════════════════════════════
+//  Boot
+// ══════════════════════════════════════════════
+(async () => {
+  await openDB();
+  characters = await dbGetAll();
+  renderSidebar();
+  // Auto-select first character
+  if (characters.length > 0) {
+    currentChar = deepClone(characters[0]);
+    renderSidebar();
+    showEditor(currentChar);
+  }
+})();
+</script>
+</body>
+</html>
